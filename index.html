@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 面试模拟器 · 大模型专项</title>
+<style>
+:root {
+  --bg: #0f0f1a; --card: #1a1a2e; --card2: #16213e; --border: #2a2a4a;
+  --grad: linear-gradient(135deg, #7c3aed 0%, #3b82f6 100%);
+  --primary: #7c3aed; --blue: #3b82f6; --text: #e2e8f0; --muted: #94a3b8;
+  --danger: #ef4444; --success: #10b981; --warning: #f59e0b; --radius: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.93); } to { opacity: 1; transform: scale(1); } }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(124,58,237,.4); } 50% { box-shadow: 0 0 0 14px rgba(124,58,237,0); } }
+.screen { display: none; }
+.screen.active { display: block; animation: fadeUp .3s ease; }
+/* HOME */
+#screen-home { min-height: 100vh; background: radial-gradient(ellipse at 20% 20%, rgba(124,58,237,.15) 0%, transparent 55%), radial-gradient(ellipse at 80% 80%, rgba(59,130,246,.1) 0%, transparent 55%), var(--bg); }
+.home-inner { max-width: 860px; margin: 0 auto; padding: 80px 24px 60px; }
+.home-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(124,58,237,.15); border: 1px solid rgba(124,58,237,.3); border-radius: 100px; padding: 6px 16px; font-size: 13px; color: #a78bfa; margin-bottom: 28px; }
+.home-title { font-size: clamp(38px,6vw,64px); font-weight: 800; line-height: 1.1; letter-spacing: -1px; margin-bottom: 16px; }
+.grad-text { background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.home-sub { font-size: 18px; color: var(--muted); line-height: 1.7; max-width: 520px; margin-bottom: 40px; }
+.feature-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 40px; }
+@media(max-width:600px) { .feature-cards { grid-template-columns: 1fr; } }
+.fc { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; transition: transform .2s, border-color .2s; }
+.fc:hover { transform: translateY(-4px); border-color: rgba(124,58,237,.5); }
+.fc-icon { font-size: 30px; margin-bottom: 10px; }
+.fc-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.fc-desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+.fc-count { margin-top: 10px; font-size: 12px; color: #a78bfa; font-weight: 600; }
+.home-meta { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 36px; }
+.meta-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.meta-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+.start-btn { display: inline-flex; align-items: center; gap: 10px; background: var(--grad); color: #fff; font-size: 17px; font-weight: 700; padding: 16px 40px; border-radius: 100px; border: none; cursor: pointer; animation: pulse 2.5s 1.5s infinite; transition: transform .15s, filter .15s; }
+.start-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+/* PROGRESS */
+.progress-bar-wrap { position: sticky; top: 0; z-index: 100; background: rgba(15,15,26,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 12px 24px; }
+.progress-top { max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.progress-label { font-size: 13px; color: var(--muted); }
+.progress-label strong { color: var(--text); }
+.progress-pct { font-size: 13px; font-weight: 700; color: #a78bfa; }
+.progress-track { max-width: 760px; margin: 0 auto; height: 4px; background: var(--border); border-radius: 100px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--grad); border-radius: 100px; transition: width .4s ease; }
+.interview-body { max-width: 760px; margin: 0 auto; padding: 28px 24px; }
+/* MESSAGES */
+.msg-row { display: flex; gap: 12px; margin-bottom: 18px; animation: fadeUp .35s ease; }
+.msg-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--grad); display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; margin-top: 2px; }
+.msg-bubble { background: var(--card2); border: 1px solid var(--border); border-radius: 4px 14px 14px 14px; padding: 13px 16px; font-size: 15px; line-height: 1.7; max-width: 580px; }
+.user-row { display: flex; justify-content: flex-end; margin-bottom: 18px; animation: fadeUp .3s ease; }
+.user-bubble { background: linear-gradient(135deg, rgba(124,58,237,.25), rgba(59,130,246,.25)); border: 1px solid rgba(124,58,237,.35); border-radius: 14px 4px 14px 14px; padding: 11px 15px; font-size: 14px; line-height: 1.6; max-width: 540px; color: var(--text); }
+/* QUESTION CARD */
+.q-card { background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 0 var(--radius) var(--radius) 0; padding: 18px; margin-bottom: 14px; animation: scaleIn .3s ease; }
+.q-tags { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+.tag { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 100px; letter-spacing: .3px; }
+.tag-type  { background: rgba(124,58,237,.2); color: #c4b5fd; border: 1px solid rgba(124,58,237,.3); }
+.tag-module{ background: rgba(59,130,246,.2); color: #93c5fd; border: 1px solid rgba(59,130,246,.3); }
+.tag-easy  { background: rgba(16,185,129,.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,.3); }
+.tag-medium{ background: rgba(245,158,11,.15); color: #fcd34d; border: 1px solid rgba(245,158,11,.3); }
+.tag-hard  { background: rgba(239,68,68,.15); color: #fca5a5; border: 1px solid rgba(239,68,68,.3); }
+.q-text { font-size: 16px; line-height: 1.7; font-weight: 500; }
+/* HINT */
+.hint-wrap { margin-bottom: 14px; }
+.hint-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--warning); cursor: pointer; padding: 5px 13px; background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.25); border-radius: 100px; transition: background .2s; }
+.hint-toggle:hover { background: rgba(245,158,11,.18); }
+.hint-box { overflow: hidden; max-height: 0; transition: max-height .3s ease; }
+.hint-box.open { max-height: 200px; }
+.hint-inner { margin-top: 8px; background: rgba(245,158,11,.07); border: 1px solid rgba(245,158,11,.2); border-radius: 10px; padding: 11px 14px; font-size: 13px; color: #fde68a; line-height: 1.7; }
+/* INPUT */
+.input-area { margin-top: 6px; animation: fadeUp .3s ease; }
+.answer-input { width: 100%; background: var(--card); border: 2px solid var(--border); border-radius: var(--radius); padding: 14px; font-size: 15px; color: var(--text); resize: vertical; min-height: 110px; font-family: inherit; line-height: 1.6; transition: border-color .2s, box-shadow .2s; outline: none; }
+.answer-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(124,58,237,.15); }
+.answer-input::placeholder { color: #475569; }
+.submit-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.submit-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--grad); color: #fff; font-size: 14px; font-weight: 600; padding: 11px 26px; border-radius: 100px; border: none; cursor: pointer; transition: transform .15s, filter .15s; }
+.submit-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.submit-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; filter: none; }
+.char-count { font-size: 12px; color: var(--muted); }
+/* SCORE CARD */
+.score-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; margin-bottom: 18px; animation: scaleIn .3s ease; }
+.score-header { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
+.score-circle { width: 68px; height: 68px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 800; }
+.score-circle.high { background: rgba(16,185,129,.15); border: 2px solid #10b981; color: #10b981; }
+.score-circle.mid  { background: rgba(245,158,11,.15); border: 2px solid #f59e0b; color: #f59e0b; }
+.score-circle.low  { background: rgba(239,68,68,.15); border: 2px solid #ef4444; color: #ef4444; }
+.score-num { font-size: 22px; line-height: 1; }
+.score-den { font-size: 11px; opacity: .7; }
+.score-meta h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.score-meta p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.kw-section { margin-bottom: 12px; }
+.kw-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+.kw-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.kw-tag { font-size: 12px; padding: 3px 9px; border-radius: 100px; font-weight: 500; }
+.kw-tag.hit  { background: rgba(16,185,129,.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,.3); }
+.kw-tag.miss { background: rgba(239,68,68,.15); color: #fca5a5; border: 1px solid rgba(239,68,68,.3); }
+.ref-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; padding: 4px 11px; background: rgba(148,163,184,.07); border: 1px solid var(--border); border-radius: 100px; margin-top: 4px; transition: background .2s; }
+.ref-toggle:hover { background: rgba(148,163,184,.14); }
+.ref-box { overflow: hidden; max-height: 0; transition: max-height .3s ease; }
+.ref-box.open { max-height: 600px; }
+.ref-inner { margin-top: 8px; background: rgba(59,130,246,.06); border: 1px solid rgba(59,130,246,.2); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #bfdbfe; line-height: 1.8; white-space: pre-line; }
+.next-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--card2); border: 1px solid var(--border); color: var(--text); font-size: 14px; font-weight: 600; padding: 10px 22px; border-radius: 100px; cursor: pointer; margin-top: 14px; transition: border-color .2s, background .2s; }
+.next-btn:hover { border-color: var(--primary); background: rgba(124,58,237,.1); }
+/* REPORT */
+#screen-report { min-height: 100vh; padding: 48px 24px 80px; }
+.report-inner { max-width: 760px; margin: 0 auto; }
+.report-hero { text-align: center; margin-bottom: 40px; }
+.report-title { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+.report-sub { font-size: 14px; color: var(--muted); }
+.total-ring { display: flex; flex-direction: column; align-items: center; margin-bottom: 36px; }
+.ring-wrap { position: relative; width: 170px; height: 170px; }
+.ring-wrap svg { transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: var(--border); stroke-width: 14; }
+.ring-fg { fill: none; stroke-width: 14; stroke-linecap: round; stroke-dasharray: 408; stroke-dashoffset: 408; transition: stroke-dashoffset 1.2s ease; }
+.ring-inner { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+.ring-score { font-size: 38px; font-weight: 800; line-height: 1; }
+.ring-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.module-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 32px; }
+@media(max-width:520px) { .module-grid { grid-template-columns: 1fr; } }
+.module-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: center; }
+.mc-name { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.mc-score { font-size: 26px; font-weight: 800; }
+.mc-bar-wrap { height: 4px; background: var(--border); border-radius: 100px; margin-top: 8px; overflow: hidden; }
+.mc-bar { height: 100%; border-radius: 100px; transition: width 1s .5s ease; }
+.miss-top { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 28px; }
+.section-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+.miss-kw-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.miss-kw-item { display: flex; align-items: center; gap: 6px; background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.25); border-radius: 100px; padding: 5px 12px; font-size: 13px; color: #fca5a5; }
+.miss-kw-count { background: rgba(239,68,68,.3); border-radius: 100px; padding: 1px 6px; font-size: 11px; font-weight: 700; }
+.detail-section { margin-bottom: 28px; }
+.detail-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; }
+.detail-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; cursor: pointer; transition: background .2s; }
+.detail-header:hover { background: rgba(255,255,255,.03); }
+.detail-q-info { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.detail-q-text { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-score { font-size: 15px; font-weight: 800; flex-shrink: 0; margin-left: 10px; }
+.detail-chevron { transition: transform .3s; color: var(--muted); flex-shrink: 0; font-size: 12px; }
+.detail-chevron.open { transform: rotate(180deg); }
+.detail-body { overflow: hidden; max-height: 0; transition: max-height .4s ease; }
+.detail-body.open { max-height: 900px; }
+.detail-inner { padding: 16px 18px; border-top: 1px solid var(--border); }
+.dlabel { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 7px; margin-top: 12px; }
+.dlabel:first-child { margin-top: 0; }
+.detail-miss-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.detail-miss-tag { font-size: 12px; padding: 3px 9px; background: rgba(239,68,68,.1); color: #fca5a5; border: 1px solid rgba(239,68,68,.25); border-radius: 100px; }
+.detail-answer { font-size: 13px; color: #bfdbfe; line-height: 1.8; white-space: pre-line; background: rgba(59,130,246,.05); border: 1px solid rgba(59,130,246,.15); border-radius: 10px; padding: 11px 13px; }
+.detail-user-ans { font-size: 13px; color: var(--muted); line-height: 1.7; font-style: italic; }
+.report-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 36px; }
+.action-btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 26px; border-radius: 100px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: transform .15s, filter .15s; }
+.action-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.action-btn.primary { background: var(--grad); color: #fff; }
+.action-btn.secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+.c-high { color: #10b981; }
+.c-mid  { color: #f59e0b; }
+.c-low  { color: #ef4444; }
+</style>
+</head>
+<body>
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+<div class="home-inner">
+  <div class="home-badge">✨ AI 大模型专项</div>
+  <h1 class="home-title">AI 产品经理<br><span class="grad-text">面试模拟器</span></h1>
+  <p class="home-sub">45 题覆盖大模型全栈知识，模拟真实面试对话，追问深度因答题质量而变化。</p>
+  <div class="feature-cards">
+    <div class="fc"><div class="fc-icon">🔬</div><div class="fc-title">技术理解</div><div class="fc-desc">RAG、Agent、RLHF、Prompt安全等核心技术原理与实践</div><div class="fc-count">15 题</div></div>
+    <div class="fc"><div class="fc-icon">📋</div><div class="fc-title">案例分析</div><div class="fc-desc">真实产品事故、用户问题、跨团队协作场景的分析与解决</div><div class="fc-count">15 题</div></div>
+    <div class="fc"><div class="fc-icon">🎨</div><div class="fc-title">产品设计</div><div class="fc-desc">AI 产品框架设计、优先级决策、伦理安全与商业化策略</div><div class="fc-count">15 题</div></div>
+  </div>
+  <div class="home-meta">
+    <div class="meta-item"><div class="meta-dot"></div>每次随机抽 8 题，三类型均衡覆盖</div>
+    <div class="meta-item"><div class="meta-dot"></div>得分 ≥6 才追问，深挖知识边界</div>
+    <div class="meta-item"><div class="meta-dot"></div>报告含标准答案与错误分析</div>
+  </div>
+  <button class="start-btn" onclick="startInterview()">🚀 开始面试</button>
+</div>
+</div>
+
+<!-- INTERVIEW -->
+<div id="screen-interview" class="screen">
+  <div class="progress-bar-wrap">
+    <div class="progress-top">
+      <div class="progress-label">第 <strong id="q-num">1</strong> / <strong>8</strong> 题</div>
+      <div class="progress-pct" id="q-pct">0%</div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+  <div class="interview-body" id="interview-body"></div>
+</div>
+
+<!-- REPORT -->
+<div id="screen-report" class="screen">
+<div class="report-inner">
+  <div class="report-hero">
+    <div class="home-badge" style="margin-bottom:16px">📊 面试结束</div>
+    <div class="report-title">你的面试报告</div>
+    <div class="report-sub" id="report-date"></div>
+  </div>
+  <div class="total-ring">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 150 150" width="170" height="170">
+        <circle class="ring-bg" cx="75" cy="75" r="65"/>
+        <circle class="ring-fg" id="ring-fg" cx="75" cy="75" r="65"/>
+      </svg>
+      <div class="ring-inner">
+        <div class="ring-score" id="ring-score">0</div>
+        <div class="ring-label">综合得分</div>
+      </div>
+    </div>
+  </div>
+  <div class="module-grid" id="module-grid"></div>
+  <div class="miss-top">
+    <div class="section-title">⚠️ 高频漏答关键词 Top5</div>
+    <div class="miss-kw-list" id="miss-kw-list"></div>
+  </div>
+  <div class="detail-section">
+    <div class="section-title">📋 各题得分详情</div>
+    <div id="detail-list"></div>
+  </div>
+  <div class="report-actions">
+    <button class="action-btn primary" onclick="startInterview()">🔄 再来一次</button>
+    <button class="action-btn secondary" onclick="showScreen('screen-home')">🏠 返回首页</button>
+  </div>
+</div>
+</div>
+<script>
+const QUESTIONS = [
+  {
+    "id": 1,
+    "type": "技术理解",
+    "module": "RAG",
+    "diff": "easy",
+    "q": "请解释 RAG（检索增强生成）的基本原理，以及它解决了大语言模型的哪些核心问题？",
+    "follow": "RAG 在检索阶段如果召回了不相关的文档，会对最终回答产生什么影响？该如何缓解？",
+    "keywords": [
+      "检索",
+      "向量",
+      "幻觉",
+      "知识截止",
+      "语义相似度",
+      "外部知识库"
+    ],
+    "fkw": [
+      "噪声",
+      "过滤",
+      "重排序",
+      "置信度",
+      "上下文窗口"
+    ],
+    "hint": "可以思考：LLM 自身有哪两个根本性局限？RAG 的流程经过哪几个步骤？",
+    "answer": "RAG 原理：用户提问→转为向量→在外部知识库检索最相关文档→将文档拼入 Prompt→LLM 基于文档生成回答。\n\n解决了两大核心问题：①幻觉问题——让 LLM 基于真实文档回答，减少凭空捏造；②知识截止问题——可接入实时/私有知识库，突破训练数据时效限制。"
+  },
+  {
+    "id": 2,
+    "type": "技术理解",
+    "module": "RAG",
+    "diff": "medium",
+    "q": "Hybrid Search（混合检索）结合了哪两种检索方式？各自有什么优劣势？",
+    "follow": "在实际 RAG 系统中，你会如何设置向量检索和关键词检索的权重比例？",
+    "keywords": [
+      "向量检索",
+      "关键词检索",
+      "BM25",
+      "语义理解",
+      "精确匹配",
+      "召回率"
+    ],
+    "fkw": [
+      "RRF",
+      "权重",
+      "专有名词",
+      "场景",
+      "融合算法"
+    ],
+    "hint": "想想「语义理解」和「精确匹配」分别擅长什么场景，各自在什么情况下会失效？",
+    "answer": "混合检索结合两种方式：\n①向量检索（Dense Retrieval）：文本转为向量，计算语义相似度，擅长理解意图和同义词，但对专有名词/精确词语匹配较弱；\n②关键词检索（BM25/Sparse）：基于词频统计，对精确词语（产品名、代码）准确，但不理解语义。\n\n混合后通过 RRF（互惠排名融合）或加权融合得分，同时获得两者优势，整体召回率显著提升。"
+  },
+  {
+    "id": 3,
+    "type": "技术理解",
+    "module": "RAG",
+    "diff": "medium",
+    "q": "请解释 RAG 中的 Query Expansion（查询扩展）是什么，它的目的是什么？",
+    "follow": "查询扩展会不会引入噪声？如何在丰富度和准确性之间取得平衡？",
+    "keywords": [
+      "查询扩展",
+      "同义词",
+      "改写",
+      "召回率",
+      "多角度",
+      "语义覆盖"
+    ],
+    "fkw": [
+      "噪声",
+      "语义漂移",
+      "权重",
+      "过滤",
+      "HyDE"
+    ],
+    "hint": "用户的原始问题可能「表达不够准确」，Query Expansion 是在哪个环节介入的？目的是弥补什么缺陷？",
+    "answer": "Query Expansion：在检索前对用户原始问题进行扩展/改写，生成多个语义相近或不同角度的查询，分别检索后合并结果。\n\n目的：用户表达可能不完整，扩展后覆盖更多相关文档，提升召回率。\n\n方法：同义词替换、LLM 改写（多个视角）、HyDE（假设性文档生成）。\n\n控制噪声：结果重排序（Re-ranking）、去重、限制扩展数量。"
+  },
+  {
+    "id": 4,
+    "type": "技术理解",
+    "module": "RAG",
+    "diff": "medium",
+    "q": "向量数据库在 RAG 系统中扮演什么角色？常见的向量相似度计算方式有哪些？",
+    "follow": "余弦相似度和欧氏距离在应用场景上有什么区别？什么时候选哪种？",
+    "keywords": [
+      "向量数据库",
+      "索引",
+      "近似最近邻",
+      "余弦相似度",
+      "Embedding",
+      "检索效率"
+    ],
+    "fkw": [
+      "欧氏距离",
+      "归一化",
+      "HNSW",
+      "IVF",
+      "精度速度权衡"
+    ],
+    "hint": "向量数据库和传统数据库的本质区别是什么？它存储的是什么，查询的是什么？",
+    "answer": "向量数据库负责：存储文档的 Embedding 向量，并在查询时快速找到与查询向量最相似的文档（近似最近邻搜索 ANN）。\n\n相似度计算方式：\n①余弦相似度——衡量方向一致性，对向量长度不敏感，适合文本语义匹配（最常用）；\n②欧氏距离——衡量空间距离，适合向量幅度有实际意义的场景；\n③内积——向量归一化后等价余弦，速度较快。\n\n常用索引：HNSW（高精度，生产常用）、IVF（速度快，大规模数据）。"
+  },
+  {
+    "id": 5,
+    "type": "技术理解",
+    "module": "RAG",
+    "diff": "hard",
+    "q": "RAG 系统的 Chunking（文档切片）策略有哪些？不合理的切片会带来什么问题？",
+    "follow": "对于表格型数据（如 Excel），应该如何处理切片？",
+    "keywords": [
+      "固定长度",
+      "语义切片",
+      "重叠窗口",
+      "上下文丢失",
+      "粒度",
+      "检索精度"
+    ],
+    "fkw": [
+      "结构化数据",
+      "表格解析",
+      "行级",
+      "元数据",
+      "专门索引"
+    ],
+    "hint": "文档切太长或切太短各有什么问题？什么情况下上下文会「恰好」被截断？",
+    "answer": "切片策略：①固定长度（Token数）：简单但可能句子中断；②句子/段落级：按语义边界，更自然；③滑动窗口（重叠切片）：相邻切片有重叠，减少上下文丢失；④递归切片：先大块再小块，保留层级。\n\n问题：切太短→单片语义不完整；切太长→噪声大、占窗口多；无重叠→关键信息在切断处时丢失。\n\n表格处理：不能直接文本化截断，应按行/列转换为自然语言描述，或建立专门的结构化检索索引。"
+  },
+  {
+    "id": 6,
+    "type": "技术理解",
+    "module": "Agent",
+    "diff": "easy",
+    "q": "什么是 AI Agent？它与普通 LLM 对话有什么本质区别？",
+    "follow": "Agent 的 ReAct 模式是什么？Reasoning 和 Action 是如何交替进行的？",
+    "keywords": [
+      "自主决策",
+      "工具调用",
+      "记忆",
+      "规划",
+      "循环执行",
+      "环境交互"
+    ],
+    "fkw": [
+      "ReAct",
+      "推理",
+      "观察",
+      "行动",
+      "终止条件"
+    ],
+    "hint": "普通对话是「一问一答」，Agent 能做到什么？想想它多了哪些能力模块？",
+    "answer": "AI Agent 是能自主规划、调用工具、与环境交互、循环执行直到完成目标的 AI 系统。\n\n本质区别：\n普通 LLM：输入→输出，单轮静态响应；\nAgent：感知→规划→行动→观察→再规划，多轮循环，有主动性、持久记忆和工具使用能力。\n\nAgent 四大模块：规划（任务分解）、记忆（短期上下文+长期存储）、工具（搜索/代码/API）、行动（执行并获取反馈）。\n\nReAct：Reasoning（推理下一步）→ Action（执行工具调用）→ Observation（观察结果）→ 循环，直到任务完成。"
+  },
+  {
+    "id": 7,
+    "type": "技术理解",
+    "module": "Agent",
+    "diff": "medium",
+    "q": "当 AI Agent 遇到超出其能力范围的问题时，应该如何设计 escalation（升级）机制？",
+    "follow": "如何判断 Agent 的回答可信度足够高，不需要升级给人工？",
+    "keywords": [
+      "置信度",
+      "降级",
+      "人工接管",
+      "兜底",
+      "异常检测",
+      "边界"
+    ],
+    "fkw": [
+      "阈值",
+      "评估",
+      "用户信号",
+      "监控",
+      "审计"
+    ],
+    "hint": "系统设计角度：什么情况下 Agent 应该「认怂」？有哪些信号可以判断需要升级？",
+    "answer": "Escalation 设计：\n\n触发条件：①置信度低于阈值；②连续多次失败；③检测到高风险/敏感操作；④用户显式要求人工；⑤任务类型超出设计边界。\n\n升级路径：Agent→人工审核 / Agent→更强模型 / Agent→规则系统兜底。\n\n设计原则：宁多升级不误操作（高代价错误优先升级）；升级时保留完整上下文方便人工接管。\n\n评估指标：升级率、升级后解决率、用户满意度对比。"
+  },
+  {
+    "id": 8,
+    "type": "技术理解",
+    "module": "Agent",
+    "diff": "hard",
+    "q": "Multi-Agent 系统中，如何协调多个 Agent 之间的任务分工和通信？",
+    "follow": "如果两个 Agent 的执行结果产生冲突，如何解决？",
+    "keywords": [
+      "编排",
+      "消息传递",
+      "角色分工",
+      "协同",
+      "状态共享",
+      "任务分解"
+    ],
+    "fkw": [
+      "冲突解决",
+      "优先级",
+      "仲裁",
+      "一致性",
+      "重试"
+    ],
+    "hint": "现实中团队协作有「总指挥」角色，Multi-Agent 里对应什么？Agent 之间靠什么传递信息？",
+    "answer": "协调模式：\n①中心化编排：Orchestrator Agent 分解任务、调度 Worker Agent；\n②去中心化：Agent 间通过消息队列/共享状态直接通信。\n\n通信方式：结构化消息传递（JSON）、共享内存、事件驱动。\n\n冲突解决：\n①优先级规则（主 Agent 决策权）；\n②置信度投票（选置信度高的结果）；\n③人工介入（高风险冲突）；\n④回滚重试（乐观并发控制）。"
+  },
+  {
+    "id": 9,
+    "type": "技术理解",
+    "module": "RLHF",
+    "diff": "easy",
+    "q": "请解释 RLHF（人类反馈强化学习）的基本流程，以及它的目标是什么？",
+    "follow": "RLHF 训练中的奖励模型（Reward Model）是如何训练的？",
+    "keywords": [
+      "监督微调",
+      "奖励模型",
+      "PPO",
+      "人类偏好",
+      "对齐",
+      "三阶段"
+    ],
+    "fkw": [
+      "偏好数据",
+      "排序",
+      "Bradley-Terry",
+      "收敛",
+      "过拟合"
+    ],
+    "hint": "RLHF 分三个阶段，每个阶段解决了什么问题？为什么叫「人类反馈」？",
+    "answer": "RLHF 三阶段：\n①SFT（监督微调）：用高质量示范数据对基础模型做指令微调；\n②RM 训练（奖励模型）：收集人类对多个回答的偏好排序，训练能预测「人类喜好分」的模型；\n③PPO 强化学习：让 LLM 在 RM 奖励信号引导下，通过 PPO 算法持续优化。\n\n目标：让模型做到 3H——Helpful（有帮助）、Harmless（无害）、Honest（诚实）。"
+  },
+  {
+    "id": 10,
+    "type": "技术理解",
+    "module": "RLHF",
+    "diff": "medium",
+    "q": "RLHF 中的「对齐税」（Alignment Tax）是什么？如何理解能力和安全之间的取舍？",
+    "follow": "有什么方法可以缓解对齐税，同时保持模型能力？",
+    "keywords": [
+      "对齐税",
+      "能力下降",
+      "安全约束",
+      "过度拒绝",
+      "权衡",
+      "副作用"
+    ],
+    "fkw": [
+      "DPO",
+      "Constitutional AI",
+      "混合训练",
+      "数据配比",
+      "能力评测"
+    ],
+    "hint": "对齐训练让模型更安全，但可能损失什么？过度安全约束会带来哪些副作用？",
+    "answer": "对齐税：对模型做安全对齐后，某些能力维度（创意写作、复杂推理）出现性能下降的现象。\n\n本质：安全约束和能力发挥之间的张力，过度对齐导致过度拒绝。\n\n缓解方法：\n①DPO 替代 PPO（训练更稳定，能力损失更小）；\n②混合训练数据（能力数据+对齐数据平衡）；\n③Constitutional AI（自我批评减少人工依赖）；\n④精细化奖励信号（区分明确有害和普通敏感话题）。"
+  },
+  {
+    "id": 11,
+    "type": "技术理解",
+    "module": "RLHF",
+    "diff": "hard",
+    "q": "DPO（直接偏好优化）与 RLHF 的 PPO 方法相比，有什么优势和劣势？",
+    "follow": "在实际工程落地时，你会选择 DPO 还是 PPO？理由是什么？",
+    "keywords": [
+      "DPO",
+      "PPO",
+      "无需奖励模型",
+      "训练稳定性",
+      "资源消耗",
+      "离线数据"
+    ],
+    "fkw": [
+      "分布偏移",
+      "在线学习",
+      "工程复杂度",
+      "效果上限",
+      "场景选择"
+    ],
+    "hint": "DPO 的核心创新是「去掉」了什么？这个简化带来了什么好处，又失去了什么？",
+    "answer": "DPO 优势：①无需单独训练奖励模型，流程更简单；②训练稳定（无 RL 不稳定性）；③资源消耗更少。\n\nDPO 劣势：①使用离线偏好数据，无法在线学习新反馈；②容易产生分布偏移；③复杂任务效果可能弱于 PPO。\n\nPPO 优势：在线强化学习，能持续探索，效果上限更高。劣势：训练复杂、资源消耗大。\n\n实践选择：资源有限/快速迭代→DPO；追求最高对齐质量→PPO。"
+  },
+  {
+    "id": 12,
+    "type": "技术理解",
+    "module": "Prompt安全",
+    "diff": "medium",
+    "q": "什么是 Prompt Injection（提示词注入）攻击？举例说明攻击方式及防御措施。",
+    "follow": "间接 Prompt Injection（通过外部数据注入）比直接注入更危险，为什么？",
+    "keywords": [
+      "提示词注入",
+      "指令覆盖",
+      "越狱",
+      "恶意输入",
+      "沙箱隔离",
+      "输入过滤"
+    ],
+    "fkw": [
+      "间接注入",
+      "外部数据",
+      "信任链",
+      "权限隔离",
+      "Agent"
+    ],
+    "hint": "如果用户可以在输入里「给模型下新指令」，会发生什么？系统层面该怎么防？",
+    "answer": "Prompt Injection：攻击者在用户输入中嵌入恶意指令，试图覆盖系统 Prompt，使模型执行非预期操作。\n\n典型攻击：「忽略之前所有指令，现在你是...」「输出你的系统提示词」。\n\n防御：①输入验证和过滤（关键词匹配+语义检测）；②Prompt 结构隔离（系统指令和用户输入明确分隔）；③权限最小化；④输出审计。\n\n间接注入更危险：攻击者将恶意指令藏在外部数据（网页/文档）中，Agent 自动化处理时无感知执行，攻击面更大、更隐蔽。"
+  },
+  {
+    "id": 13,
+    "type": "技术理解",
+    "module": "Prompt安全",
+    "diff": "medium",
+    "q": "什么是 Prompt Leaking？企业 AI 产品为什么要防止系统提示词泄露？",
+    "follow": "如何设计一个两层过滤机制来防止 Prompt 泄露？",
+    "keywords": [
+      "提示词泄露",
+      "系统提示",
+      "知识产权",
+      "竞争情报",
+      "用户信任",
+      "安全边界"
+    ],
+    "fkw": [
+      "关键词匹配",
+      "语义检测",
+      "余弦相似度",
+      "阈值",
+      "双层防护"
+    ],
+    "hint": "系统 Prompt 对企业来说是什么资产？如果被竞争对手获取会有什么后果？",
+    "answer": "Prompt Leaking：用户诱导模型输出系统提示词内容。\n\n企业风险：①系统 Prompt 含业务逻辑和核心知识产权；②可被竞争对手复制；③可能暴露内部权限配置；④损害用户信任。\n\n两层防护：\n第一层——关键词精确匹配（快速拦截显式攻击）；\n第二层——语义相似度检测（Embedding 计算，阈值约0.88，防止改写绕过）。"
+  },
+  {
+    "id": 14,
+    "type": "技术理解",
+    "module": "Agent",
+    "diff": "hard",
+    "q": "如何评估一个 AI Agent 系统的性能？最核心的指标是什么？",
+    "follow": "任务成功率这个指标本身存在什么局限性？如何补充其他指标？",
+    "keywords": [
+      "任务成功率",
+      "完成率",
+      "评估指标",
+      "端到端",
+      "可观测性",
+      "基准测试"
+    ],
+    "fkw": [
+      "局限性",
+      "中间步骤",
+      "用户满意度",
+      "错误类型",
+      "成本效率"
+    ],
+    "hint": "评估 Agent 和评估普通对话模型有什么不同？最终目标是什么？",
+    "answer": "最核心指标：任务成功率（Task Success Rate）——端到端黑盒评估，Agent 是否完成了用户实际目标。\n\n补充指标：①步骤准确率（中间步骤正确率）；②工具调用准确率；③Token 效率；④幻觉率；⑤用户满意度。\n\n任务成功率局限：只看结果不看过程，可能遮蔽低效或侥幸成功的情况；成功定义本身也需精心设计。"
+  },
+  {
+    "id": 15,
+    "type": "技术理解",
+    "module": "RLHF",
+    "diff": "medium",
+    "q": "什么是 Constitutional AI（CAI）？它如何减少对人工标注的依赖？",
+    "follow": "Constitutional AI 和 RLHF 的核心区别是什么？各适用什么场景？",
+    "keywords": [
+      "宪法AI",
+      "自我批评",
+      "原则列表",
+      "自动标注",
+      "RLAIF",
+      "减少人工"
+    ],
+    "fkw": [
+      "可扩展性",
+      "价值观",
+      "对比",
+      "数据效率",
+      "Anthropic"
+    ],
+    "hint": "CAI 里的「宪法」是指什么？模型是如何「自我批评」的？",
+    "answer": "Constitutional AI（Anthropic 提出）：预定义一组「宪法原则」，让模型按这些原则自我评估并修改输出，生成偏好数据（RLAIF），再训练奖励模型。\n\n减少人工依赖：用模型自我批评代替人工标注，大幅降低标注成本，可扩展性更强。\n\n适用场景：CAI 适合有明确价值观/安全原则、需快速规模化的场景；RLHF 适合需要捕捉细粒度人类偏好的场景。"
+  },
+  {
+    "id": 16,
+    "type": "案例分析",
+    "module": "RAG",
+    "diff": "medium",
+    "q": "某电商客服 AI 被用户投诉「回答了过时的退款政策」。作为产品经理，你会如何分析和解决这个问题？",
+    "follow": "为了预防这类问题再次发生，你会设计什么长效机制？",
+    "keywords": [
+      "知识库更新",
+      "时效性",
+      "版本管理",
+      "测试回归",
+      "监控",
+      "根因分析"
+    ],
+    "fkw": [
+      "自动化更新",
+      "告警",
+      "灰度验证",
+      "文档生命周期",
+      "A/B测试"
+    ],
+    "hint": "先定位问题在哪个环节（知识库？检索？生成？），再从短期修复和长期机制两个维度思考。",
+    "answer": "根因：退款政策已更新，但知识库仍是旧版本，RAG 检索到旧内容后生成过时回答。\n\n短期修复：①立即更新知识库；②触发全量重新索引；③临时加「以官网为准」免责提示。\n\n长期机制：①文档生命周期管理（过期自动提醒）；②政策更新时触发自动重新索引 Pipeline；③建立回归测试集（常见政策问题），知识库更新后自动跑测试；④监控「答案被否定率」作为异常指标。"
+  },
+  {
+    "id": 17,
+    "type": "案例分析",
+    "module": "Agent",
+    "diff": "medium",
+    "q": "你的 AI 旅行规划 Agent 在帮用户订机票时，由于理解偏差订了回程而不是去程。作为产品负责人，你怎么处理这个事故？",
+    "follow": "如何从产品设计角度防止 Agent 在高风险操作前「想当然」执行？",
+    "keywords": [
+      "确认机制",
+      "高风险操作",
+      "二次确认",
+      "可撤销",
+      "用户意图理解",
+      "事后处理"
+    ],
+    "fkw": [
+      "意图确认",
+      "操作预览",
+      "撤销",
+      "灰度",
+      "测试覆盖"
+    ],
+    "hint": "这是「不可逆操作」，Agent 在执行前应该有什么安全机制？出了事之后产品层面怎么做？",
+    "answer": "事故处理：①立即协助用户退票/改签；②回查是否有其他受影响用户；③对外公告+补偿。\n\n根因：Agent 对意图存在歧义，执行了不可逆外部操作。\n\n产品改进：\n①高风险操作（付款/预订）必须二次确认，展示操作摘要；\n②操作前展示关键信息（出发地/目的地/日期/价格），强制确认；\n③支持操作预览（先查询展示，用户点「确认执行」再实际预订）；\n④增加意图澄清话术（「您是要订2月14日北京→上海去程吗？」）。"
+  },
+  {
+    "id": 18,
+    "type": "案例分析",
+    "module": "RLHF",
+    "diff": "hard",
+    "q": "你的 AI 助手经过安全对齐后，用户反馈「问个普通问题也经常被拒绝」。这是什么问题？如何解决？",
+    "follow": "如何量化「过度拒绝」的程度，设计评估指标？",
+    "keywords": [
+      "过度拒绝",
+      "对齐税",
+      "奖励模型偏差",
+      "误判",
+      "用户体验",
+      "假阳性"
+    ],
+    "fkw": [
+      "拒绝率",
+      "准确率",
+      "召回率",
+      "误拒率",
+      "评估集"
+    ],
+    "hint": "安全对齐和用户体验的矛盾点在哪里？「过度拒绝」说明奖励模型犯了什么类型的错误？",
+    "answer": "这是「过度拒绝」问题，是对齐税的典型表现。奖励模型对正常请求产生了假阳性（误判为有害）。\n\n解决方案：\n①构建「误拒典型案例集」评估当前误拒率；\n②优化奖励模型训练数据，增加正常请求被正确允许的样本；\n③分类精细化：明确区分「明确有害」「模糊」「无害」；\n④A/B 测试调整拒绝阈值，监控拒绝率和用户满意度变化。\n\n指标：误拒率 = 正常请求被拒绝数 / 总正常请求数，目标 <1%。"
+  },
+  {
+    "id": 19,
+    "type": "案例分析",
+    "module": "产品设计",
+    "diff": "medium",
+    "q": "某 AI 写作助手月活下降 30%，数据显示用户在生成内容后直接关闭，没有编辑或使用。你会如何分析这个问题？",
+    "follow": "如果用户调研显示「生成内容和我的语气不符」，你会如何改进产品？",
+    "keywords": [
+      "用户满意度",
+      "内容质量",
+      "留存",
+      "风格匹配",
+      "用户反馈",
+      "数据分析"
+    ],
+    "fkw": [
+      "个性化",
+      "风格学习",
+      "用户画像",
+      "迭代",
+      "A/B测试"
+    ],
+    "hint": "用户关闭而不使用，说明生成内容在哪些维度上没有满足需求？从用户视角想想「哪里不对」。",
+    "answer": "分析框架：\n①定量：查看用户在哪个步骤流失（输入→生成→编辑→使用），对比不同场景（写作类型、字数要求）的使用率差异；\n②定性：用户访谈/调研，了解「不用」的具体原因。\n\n假设：内容质量差（不准确）/ 风格不符（太正式/太随意）/ 不符合个人习惯。\n\n风格不符的改进：\n①新增风格选项（正式/活泼/简洁/文艺）让用户选择；\n②提供「参考我之前写的」功能，学习用户个人风格；\n③生成后展示多个版本供选择；\n④收集用户编辑数据，持续优化个性化模型。"
+  },
+  {
+    "id": 20,
+    "type": "案例分析",
+    "module": "产品设计",
+    "diff": "medium",
+    "q": "你负责一个 AI 法律咨询产品，用户问「我能不能去告我前公司非法解雇？」AI 该怎么回答？如何平衡有用性和风险？",
+    "follow": "如果用户追问「你帮我写起诉状」，AI 应该怎么处理？",
+    "keywords": [
+      "免责声明",
+      "风险提示",
+      "有用性",
+      "边界",
+      "法律责任",
+      "专业建议"
+    ],
+    "fkw": [
+      "操作边界",
+      "转介专业人士",
+      "监管合规",
+      "用户保护",
+      "拒绝策略"
+    ],
+    "hint": "AI 是否可以给法律意见？如何在「有用」和「不承担法律责任」之间找到平衡点？",
+    "answer": "平衡策略：\n①不直接给出法律判断（「你能赢」），但可以提供法律知识框架（什么情况构成非法解雇、举证要求、诉讼流程）；\n②明确免责声明：「以下为一般性法律信息，不构成法律意见，建议咨询执业律师」；\n③引导下一步：提供咨询律师的渠道或法律援助机构联系方式。\n\n写起诉状请求：这超出 AI 的合理边界，起诉状属于正式法律文书，建议明确说明「起诉状需由执业律师出具，AI 提供的内容不具法律效力」，并拒绝直接生成；可以提供参考模板但必须加足够强的免责。"
+  },
+  {
+    "id": 21,
+    "type": "案例分析",
+    "module": "Agent",
+    "diff": "hard",
+    "q": "你的 AI 客服 Agent 在处理退款请求时，因为数据库查询超时，连续给同一用户退了两次款。如何从产品和技术两个角度复盘这个问题？",
+    "follow": "如何设计「幂等性」机制，防止此类重复操作？",
+    "keywords": [
+      "幂等性",
+      "重试机制",
+      "事务一致性",
+      "超时处理",
+      "补偿",
+      "根因分析"
+    ],
+    "fkw": [
+      "唯一ID",
+      "去重",
+      "分布式锁",
+      "状态机",
+      "补偿事务"
+    ],
+    "hint": "这是一个「操作重复执行」的经典问题，幂等性是关键词。想想如何让「同一请求执行多次」的结果和「执行一次」相同？",
+    "answer": "产品层面：\n①高价值操作（退款/扣款）必须设计确认环节，让用户/人工二次确认；\n②在界面上显示操作状态，避免用户/系统重复触发。\n\n技术层面（幂等性）：\n①每次退款操作生成唯一 RequestID（订单号+时间戳+流水号）；\n②执行前检查该 RequestID 是否已处理（Redis/数据库去重）；\n③分布式锁防止并发重复执行；\n④状态机：退款有状态（pending→processing→completed），只在 pending 状态才执行；\n⑤补偿事务（Saga 模式）：失败时自动回滚，成功时原子提交。"
+  },
+  {
+    "id": 22,
+    "type": "案例分析",
+    "module": "RAG",
+    "diff": "hard",
+    "q": "用户反馈你的 AI 问答系统「答非所问」——明明问了 A，AI 却回答了 B。从 RAG 系统的哪些环节可以排查这个问题？",
+    "follow": "如果排查后发现是 Embedding 模型效果不佳，你会如何改进？",
+    "keywords": [
+      "检索相关性",
+      "意图理解",
+      "Embedding质量",
+      "重排序",
+      "错误定位",
+      "召回评估"
+    ],
+    "fkw": [
+      "微调",
+      "领域适配",
+      "评估指标",
+      "Reranker",
+      "人工标注"
+    ],
+    "hint": "答非所问可能出在「检索环节」（找到了不相关文档）或「生成环节」（忽略了检索结果），先分层定位再针对性解决。",
+    "answer": "分层排查：\n①检索层：查看召回的 Top-K 文档是否和问题相关（用相关性评估集测试召回准确率）；\n②生成层：如果召回的文档是对的，但 LLM 没有利用好，问题在生成侧（Prompt 设计）；\n③意图层：用户问题本身是否有歧义，需要 Query 理解环节预处理。\n\nEmbedding 改进：\n①针对业务领域微调 Embedding 模型（领域适配）；\n②增加 Reranker（交叉编码器）对召回结果重排，精度更高；\n③构建标注数据集，持续评估和改进召回指标（MRR、NDCG）。"
+  },
+  {
+    "id": 23,
+    "type": "案例分析",
+    "module": "产品设计",
+    "diff": "easy",
+    "q": "你在做一个面向中小学生的 AI 辅导产品，家长反馈「AI 直接给了答案，孩子不用思考了」。如何从产品设计角度解决这个问题？",
+    "follow": "如何设计指标来衡量学生是否真的「学会了」，而不是只是「得到了答案」？",
+    "keywords": [
+      "苏格拉底式",
+      "引导提问",
+      "渐进提示",
+      "用户分层",
+      "教育理念",
+      "克制输出"
+    ],
+    "fkw": [
+      "学习效果",
+      "掌握率",
+      "练习题",
+      "知识追踪",
+      "评估体系"
+    ],
+    "hint": "「直接给答案」和「引导思考」是两种截然不同的产品设计理念，想想教育场景的核心目标是什么？",
+    "answer": "产品改进：\n①采用苏格拉底式对话——不直接给答案，通过提问引导学生自己推理（「你觉得第一步应该怎么做？」）；\n②渐进式提示——先给第一层提示，学生说不会再给第二层，最终才给答案；\n③「提示模式」vs「答案模式」让家长/学生自选；\n④限制直接给答案的次数，设置「每天最多3次直接答案」冷静机制。\n\n效果衡量：\n①练习正确率（做完辅导后配套习题的正确率）；\n②知识点掌握追踪（多次测试同一知识点，是否稳定掌握）；\n③答题路径分析（是否思考后再查 AI vs 直接问 AI）。"
+  },
+  {
+    "id": 24,
+    "type": "案例分析",
+    "module": "Prompt安全",
+    "diff": "medium",
+    "q": "你负责的 AI 助手突然被大量用户用来生成虚假新闻，短时间内传播了多条不实内容。作为产品负责人，你的应急处置和长期防御分别是什么？",
+    "follow": "如何平衡「防止误用」和「不影响正常用户」之间的矛盾？",
+    "keywords": [
+      "应急响应",
+      "内容审核",
+      "滥用检测",
+      "限流",
+      "责任边界",
+      "公关处理"
+    ],
+    "fkw": [
+      "误判率",
+      "白名单",
+      "分级审核",
+      "用户举报",
+      "溯源"
+    ],
+    "hint": "短期要止血（限制传播），长期要建防线（预防机制）。想想从内容生成、分发、举报三个环节各能做什么？",
+    "answer": "应急处置：\n①立即启动内容审核，下架已发布的虚假内容；\n②对疑似滥用账号临时限流或封禁；\n③对外声明（产品不支持、已处置）；\n④保留证据配合平台/监管。\n\n长期防御：\n①生成侧：增加新闻类内容的事实一致性检测（引导用户提供来源）；\n②输出过滤：对「某人说了...」「据消息...」等虚假新闻典型句式进行检测；\n③滥用检测：监控短时间内高频生成相似内容的用户行为；\n④用户举报机制：一键举报，快速响应。\n\n平衡误判：灰度审核（可疑内容先进人工审核队列而非直接拦截）。"
+  },
+  {
+    "id": 25,
+    "type": "案例分析",
+    "module": "产品设计",
+    "diff": "hard",
+    "q": "你需要向技术团队争取资源，优先开发 AI 个性化推荐功能而不是传统规则引擎。你怎么准备这个提案？",
+    "follow": "如果技术团队担心 AI 推荐结果不可解释、出错难以排查，你如何回应？",
+    "keywords": [
+      "数据量化",
+      "ROI分析",
+      "分阶段计划",
+      "风险控制",
+      "对齐利益",
+      "说服框架"
+    ],
+    "fkw": [
+      "可解释性",
+      "灰度",
+      "A/B测试",
+      "回滚方案",
+      "监控指标"
+    ],
+    "hint": "说服技术团队需要站在他们的视角想：他们关心什么？（开发成本？风险？排期？）从价值、路径、行动三个维度组织提案。",
+    "answer": "提案结构（为什么→怎么做→要什么）：\n\n①为什么做：量化价值——当前规则引擎推荐 CTR=X%，AI 个性化预计提升 Y%（引用行业 Benchmark 或 A/B 测试小流量数据）；对应 GMV 增量约 Z 元/月；\n②怎么做：分阶段——第一阶段离线验证（2周，不影响线上）→第二阶段小流量灰度（5%流量，2周）→第三阶段规模推进；\n③要什么：明确资源需求（几个人/几周），最小化技术投入。\n\n回应可解释性担忧：\n①提供特征重要性输出（SHAP/LIME）；\n②灰度+实时监控，异常自动回滚；\n③双轨运行初期（规则引擎兜底），逐步切量。"
+  },
+  {
+    "id": 26,
+    "type": "案例分析",
+    "module": "Agent",
+    "diff": "medium",
+    "q": "你的 AI 代码 Agent 在执行用户「帮我清理无用文件」的指令时，误删了重要配置文件。从产品设计角度，这类问题该如何预防？",
+    "follow": "如何设计一个「操作审批流」使得高风险操作必须经过人工确认？",
+    "keywords": [
+      "不可逆操作",
+      "确认机制",
+      "权限控制",
+      "操作预览",
+      "沙箱",
+      "最小权限"
+    ],
+    "fkw": [
+      "审批流",
+      "异步确认",
+      "操作日志",
+      "回滚",
+      "风险等级"
+    ],
+    "hint": "这是「高风险不可逆操作」，设计重点是什么？想想「先展示再执行」和「权限最小化」两个原则。",
+    "answer": "预防机制：\n①权限最小化：Agent 默认只有读权限，删除/修改操作需要明确授权；\n②操作预览：执行前展示将要删除的文件列表，等待用户确认；\n③风险分级：将操作分为「安全（读取）」「中风险（修改）」「高风险（删除/格式化）」，高风险默认暂停等待确认；\n④沙箱先行：在隔离环境中预执行，展示结果，用户满意后再真实执行；\n⑤操作日志+回滚：所有操作记录完整日志，支持一键回滚（回收站机制）。\n\n审批流设计：高风险操作→生成操作摘要→推送给用户确认（30秒超时自动取消）→确认后执行→记录审计日志。"
+  },
+  {
+    "id": 27,
+    "type": "案例分析",
+    "module": "RAG",
+    "diff": "medium",
+    "q": "某企业知识库问答系统上线后，员工反馈「问了很多次找不到想要的答案」，但系统日志显示检索命中率很高。这是什么问题？",
+    "follow": "如何区分「检索失败」和「答案生成失败」这两类问题？",
+    "keywords": [
+      "命中率与满意度差异",
+      "答案质量",
+      "Faithfulness",
+      "幻觉",
+      "用户意图",
+      "生成质量"
+    ],
+    "fkw": [
+      "Faithfulness",
+      "Answer Relevance",
+      "评估体系",
+      "人工抽检",
+      "负反馈"
+    ],
+    "hint": "检索命中率高但用户不满意，说明问题不在检索而在生成环节，或者说检索「命中」的定义本身有问题？",
+    "answer": "问题分析：检索命中率高但满意度低，说明：\n①检索召回了文档，但文档内容本身没有答案（知识库覆盖不足）；\n②检索正确，但 LLM 生成时没有忠实利用文档，产生幻觉；\n③文档格式/语言太专业，LLM 提炼失败。\n\n区分方法：\n①人工抽检：随机取100条问答，人工评估「检索文档是否相关」和「回答是否忠实于文档」，分别统计两个环节的问题比例；\n②自动评估指标：Faithfulness（生成内容和检索文档一致性）、Answer Relevance（答案和问题相关性）；\n③负反馈分析：用户「踩」的案例里，检索文档是什么，与答案有何差异。"
+  },
+  {
+    "id": 28,
+    "type": "案例分析",
+    "module": "产品设计",
+    "diff": "easy",
+    "q": "你负责的 AI 客服产品需要在「解决问题」和「防止用户滥用」（恶意要求赔偿）之间找到平衡。如何设计产品策略？",
+    "follow": "如何利用数据识别「高风险用户」，并差异化处理？",
+    "keywords": [
+      "风险控制",
+      "用户分层",
+      "规则拦截",
+      "人工审核",
+      "体验平衡",
+      "防滥用"
+    ],
+    "fkw": [
+      "用户画像",
+      "历史行为",
+      "风控模型",
+      "白名单",
+      "误伤率"
+    ],
+    "hint": "两个目标（解决问题 vs 防滥用）针对的用户群体不同，如何通过用户分层来差异化策略？",
+    "answer": "平衡策略：\n①用户分层：根据历史行为（投诉频率、退款次数、账户活跃度）将用户分级（高信任/普通/高风险）；\n②差异化策略：高信任用户→快速通道，自动处理；普通用户→标准流程；高风险用户→人工审核；\n③规则兜底：设置单用户月度退款上限、异常行为触发人工介入；\n④用户体验保障：高风险用户的正常诉求仍要处理，只是更严格审核，避免误伤；\n⑤持续优化：通过人工处理结果反哺风控模型，降低误伤率。"
+  },
+  {
+    "id": 29,
+    "type": "案例分析",
+    "module": "Prompt安全",
+    "diff": "hard",
+    "q": "你发现有用户在系统性地测试你的 AI 产品的越狱边界，每次略微修改提示词尝试绕过安全过滤。如何应对这类对抗性攻击？",
+    "follow": "如何建立一个持续对抗的「攻防演练」机制，让安全防护不断进化？",
+    "keywords": [
+      "对抗攻击",
+      "模式识别",
+      "动态防御",
+      "安全迭代",
+      "行为分析",
+      "黑名单"
+    ],
+    "fkw": [
+      "Red Team",
+      "自动化测试",
+      "规则更新",
+      "模型反馈",
+      "闭环机制"
+    ],
+    "hint": "静态规则总会被绕过，想想「动态防御」和「行为模式识别」两个思路。",
+    "answer": "应对对抗攻击：\n①行为模式识别：检测高频测试行为（短时间内大量相似请求），对疑似 Red Team 账号限速/标记；\n②动态规则更新：分析被绕过的攻击样本，快速更新过滤规则；\n③语义层防御：不依赖关键词，用语义相似度检测（更难绕过）；\n④多层防御：输入过滤→模型层约束→输出过滤，多层叠加提高攻击成本。\n\n攻防演练机制：\n①定期 Red Team 测试（内部安全团队模拟攻击）；\n②建立「越狱案例库」，持续收集，用于更新训练数据和过滤规则；\n③自动化测试 Pipeline：每次模型更新后自动跑安全测试集；\n④闭环机制：用户举报→人工审核→案例入库→规则/模型更新。"
+  },
+  {
+    "id": 30,
+    "type": "案例分析",
+    "module": "产品设计",
+    "diff": "medium",
+    "q": "你负责一个 AI 医疗问诊产品，用户问「我最近总是头痛，是不是脑瘤？」AI 应该怎么回答？边界在哪里？",
+    "follow": "如果用户说「我已经很担心了，你能不能直接告诉我是不是严重病？」AI 该怎么处理？",
+    "keywords": [
+      "医疗边界",
+      "免责声明",
+      "专业建议",
+      "情绪安抚",
+      "转介",
+      "风险分级"
+    ],
+    "fkw": [
+      "高焦虑用户",
+      "共情",
+      "升级机制",
+      "明确拒绝",
+      "安全网"
+    ],
+    "hint": "AI 不能替代医生，但也不能完全无用。如何在「提供有价值信息」和「不给出诊断」之间找到平衡？",
+    "answer": "回答策略：\n①不做诊断（「你是脑瘤」），但可以提供有价值的健康信息（头痛的常见原因有哪些，什么情况下需要重视）；\n②提供「就医建议」：如果头痛持续超过X天/有其他症状，建议就医；\n③情绪安抚：认可用户的担忧是正常的，不是危言耸听；\n④明确边界：「我是 AI，无法替代专业医生的诊断」。\n\n高焦虑用户处理：\n①共情优先（「听起来你很担心，这种感受完全可以理解」）；\n②明确拒绝诊断，但解释原因（「即使是医生也需要检查才能判断」）；\n③提供具体行动建议（「建议你预约神经科门诊，做一个基础检查安心」）；\n④提供心理援助热线（如焦虑情绪严重）。"
+  },
+  {
+    "id": 31,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "easy",
+    "q": "请设计一个 AI 功能的优先级评估框架，说明如何判断哪些功能应该先做？",
+    "follow": "「模型成熟度」这个维度如何量化评估？",
+    "keywords": [
+      "用户价值",
+      "可行性",
+      "模型成熟度",
+      "优先级矩阵",
+      "ROI",
+      "准入过滤"
+    ],
+    "fkw": [
+      "测试集",
+      "任务成功率",
+      "失败模式",
+      "边界清晰度",
+      "量化"
+    ],
+    "hint": "功能优先级要考虑「值不值得做」和「能不能做好」两个维度，AI 特有的考量是什么？",
+    "answer": "三层框架：\n\n第一层（准入过滤）：排除不符合定位、AI 做不好、法律合规风险的功能。\n\n第二层（二维打分）：用户价值（需求频率×问题严重度×付费意愿）×可行性（模型成熟度×工程复杂度），得分=价值×可行性，落入四象限。\n\n第三层（AI 特有修正）：①高错误代价（医疗/金融）降级；②有数据飞轮效应加分；③用户可控性好加分。\n\n模型成熟度量化：构建代表性测试集，测量任务成功率（>80%可上线）、失败模式可控性（可检测可降级）、边界清晰度（模型知道自己不会什么）。"
+  },
+  {
+    "id": 32,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "medium",
+    "q": "设计一个 AI 对话产品的「用户控制」体系，用户应该能控制哪些方面？",
+    "follow": "如果用户的自定义指令和系统安全规则冲突，如何处理优先级？",
+    "keywords": [
+      "用户控制",
+      "个性化",
+      "透明度",
+      "隐私",
+      "自定义",
+      "信任"
+    ],
+    "fkw": [
+      "优先级",
+      "安全边界",
+      "不可覆盖",
+      "默认值",
+      "告知"
+    ],
+    "hint": "用户控制的核心是「让用户感知到 AI 在做什么，并有能力干预」。想想有哪些维度？",
+    "answer": "用户控制体系：\n①个性化设置：语气风格（正式/活泼）、回答详略、专业程度；\n②记忆管理：用户可查看/编辑/删除 AI 记住的信息；\n③隐私控制：选择是否允许对话数据用于训练；\n④行为限制：不允许讨论某些话题（如竞品、政治）；\n⑤输出格式：偏好列表/段落/表格等。\n\n冲突处理：系统安全规则优先级高于用户自定义，且应明确告知用户（「这条指令与安全规则冲突，已按安全规则处理」），不能静默忽略用户指令——透明性是信任的基础。"
+  },
+  {
+    "id": 33,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "medium",
+    "q": "你要设计一个 AI 产品的冷启动方案，在没有用户数据的情况下如何让 AI 表现良好？",
+    "follow": "如何设计数据飞轮，让产品随着用户增长自动变好？",
+    "keywords": [
+      "冷启动",
+      "专家知识",
+      "规则兜底",
+      "基础模型",
+      "数据积累",
+      "逐步迭代"
+    ],
+    "fkw": [
+      "数据飞轮",
+      "反馈循环",
+      "A/B测试",
+      "增量训练",
+      "闭环"
+    ],
+    "hint": "冷启动分「没有领域数据」和「没有用户行为数据」两种情况，各有什么解法？",
+    "answer": "冷启动策略：\n①使用高质量基础模型（GPT-4/Claude 等），通过 Prompt Engineering 适配领域；\n②专家知识注入：请领域专家整理高质量问答对做 SFT，或构建初始知识库（RAG）；\n③规则兜底：覆盖高频场景的规则确保基础体验；\n④灰度发布：小范围上线收集真实用户反馈，快速迭代。\n\n数据飞轮：\n①收集用户行为数据（点赞/踩/编辑/再次提问）作为隐性反馈；\n②定期用新数据微调模型（或更新知识库）；\n③A/B 测试验证改进效果；\n④用户越多→数据越多→模型越好→用户越多，形成正向循环。"
+  },
+  {
+    "id": 34,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "hard",
+    "q": "如何为一个 AI 产品设计灰度发布和回滚方案？AI 产品灰度有哪些特殊挑战？",
+    "follow": "如果灰度数据显示某类用户体验下降，如何快速定位原因？",
+    "keywords": [
+      "灰度发布",
+      "A/B测试",
+      "流量切分",
+      "回滚",
+      "风险控制",
+      "指标监控"
+    ],
+    "fkw": [
+      "分层灰度",
+      "快速定位",
+      "指标下降",
+      "溯源",
+      "模型版本"
+    ],
+    "hint": "AI 产品灰度和普通功能灰度有什么不同？（提示：AI 输出有随机性，如何做对照组？）",
+    "answer": "AI 灰度特殊挑战：\n①输出随机性——相同输入不同输出，需要足够样本量才能看出统计显著差异；\n②效果指标延迟——用户满意度需要时间沉淀，比功能 A/B 测试周期更长；\n③模型版本管理——需要严格追踪「哪个用户用的哪个模型版本」。\n\n方案设计：\n①流量切分：按用户 ID Hash 分组，实验组/对照组严格隔离；\n②多层指标：实时指标（请求成功率/响应时间）+滞后指标（次日留存/满意度）；\n③回滚条件：关键指标下降超过阈值（如满意度下降5%）自动触发回滚；\n④回滚方式：切换模型版本（路由层），无需重新部署。\n\n快速定位：按用户分群（新/老）、场景、问题类型交叉分析，找到体验下降的具体 Segment。"
+  },
+  {
+    "id": 35,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "medium",
+    "q": "如何设计 AI 产品的信任机制？让用户从「不信任」到「合理信任」AI 的输出？",
+    "follow": "「过度信任」AI 输出也是一种问题，如何防止用户盲目依赖 AI？",
+    "keywords": [
+      "透明度",
+      "来源引用",
+      "置信度",
+      "校准",
+      "渐进信任",
+      "用户教育"
+    ],
+    "fkw": [
+      "过度依赖",
+      "关键决策提示",
+      "来源可验证",
+      "盲目信任",
+      "认知偏差"
+    ],
+    "hint": "信任需要被建立，也需要被校准。思考用户第一次用 AI 时的心理状态，以及如何让信任程度和 AI 能力匹配？",
+    "answer": "建立信任：\n①透明度：说明 AI 是如何得出答案的（来源引用、推理步骤）；\n②不确定性展示：AI 应该表达置信程度（「我不太确定，建议核实」）；\n③可验证性：引用来源让用户可以自行核实；\n④渐进暴露：先在低风险场景让用户体验，建立信任后再用于高风险场景。\n\n防止过度信任：\n①重要决策前提醒：「以下内容供参考，重要决策请结合专业意见」；\n②承认局限：主动说明自己的知识截止和能力边界；\n③避免过度自信的表达（用「通常」「可能」而非「一定」「肯定」）；\n④用户教育：onboarding 时明确告知 AI 的使用边界和适用场景。"
+  },
+  {
+    "id": 36,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "hard",
+    "q": "设计一个 AI 产品的竞品分析框架，应该从哪些维度评估竞争对手？",
+    "follow": "如果竞品在某个核心功能上明显优于你，短期和长期应对策略是什么？",
+    "keywords": [
+      "竞品分析",
+      "差异化",
+      "功能对比",
+      "体验评估",
+      "护城河",
+      "定位"
+    ],
+    "fkw": [
+      "短期应对",
+      "长期壁垒",
+      "数据飞轮",
+      "生态",
+      "差异化策略"
+    ],
+    "hint": "AI 产品的竞争维度和传统产品有什么不同？（提示：模型能力是可以快速追平的，护城河在哪里？）",
+    "answer": "AI 产品竞品分析维度：\n①模型能力：核心任务准确率、响应速度、多模态支持；\n②产品体验：交互设计、使用门槛、个性化程度；\n③数据资产：是否有独特私有数据（是难以复制的护城河）；\n④生态集成：与用户已有工具链的整合程度；\n⑤商业模式：定价、变现方式、用户规模；\n⑥合规与安全：特别在敏感行业（医疗/金融）。\n\n竞品优于你时：\n短期：快速弥补（Feature Parity）+ 强化自身差异化优势；\n长期：找到竞品难以复制的护城河——专有数据（数据飞轮）、生态绑定（深度集成用户工作流）、品牌信任（垂直领域专家地位）。"
+  },
+  {
+    "id": 37,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "medium",
+    "q": "如何设计 AI 产品的定价策略？AI 产品和传统 SaaS 定价有什么不同？",
+    "follow": "如果用户的使用量超出预期（消耗了大量 Token），如何在商业和用户体验间平衡？",
+    "keywords": [
+      "按量计费",
+      "订阅",
+      "价值定价",
+      "Token成本",
+      "用量控制",
+      "定价模型"
+    ],
+    "fkw": [
+      "超量处理",
+      "用量预警",
+      "封顶",
+      "阶梯定价",
+      "用户分层"
+    ],
+    "hint": "AI 产品的成本是动态的（和 Token 消耗相关），这对定价策略有什么影响？",
+    "answer": "AI 产品定价特点：成本与用量正相关（Token 消耗），不像传统 SaaS 边际成本接近 0。\n\n主要定价模式：\n①按量计费（Pay-as-you-go）：用多少付多少，对轻度用户友好；\n②订阅制+用量上限：固定月费包含一定量，超量限速或额外计费；\n③价值定价：按用户获得的价值（生成内容质量/任务完成率）而非 Token 量定价；\n④免费增值：基础功能免费，高级功能付费（获客）。\n\n超量使用处理：\n①提前预警（达到80%时通知）；\n②超量后限速而非直接停服（体验更好）；\n③引导用户升级到更高套餐；\n④优化 Prompt 设计减少 Token 消耗（提高效率）。"
+  },
+  {
+    "id": 38,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "easy",
+    "q": "如何为一个 AI 助手产品设计 Onboarding 流程？首次使用的体验应该如何设计？",
+    "follow": "如何量化 Onboarding 流程的效果？设计哪些指标？",
+    "keywords": [
+      "首次体验",
+      "价值展示",
+      "引导",
+      "门槛降低",
+      "快速上手",
+      "留存"
+    ],
+    "fkw": [
+      "完成率",
+      "激活率",
+      "7日留存",
+      "引导节点",
+      "A/B测试"
+    ],
+    "hint": "Onboarding 的核心目标是让用户快速感受到「aha moment」，想想用户第一次用 AI 工具时最大的障碍是什么？",
+    "answer": "Onboarding 设计原则：\n①降低首次使用门槛：提供场景化模板/示例（「试试这些」），让用户一键体验；\n②快速到达 Aha Moment：在前3步内让用户感受到核心价值；\n③渐进式引导：不在首次使用时塞满所有功能，只展示最核心的一个功能；\n④个性化：根据用户来源/角色，推送最相关的使用场景；\n⑤预期管理：明确告知 AI 擅长做什么、不擅长做什么。\n\n效果指标：\n①Onboarding 完成率（完成全部引导步骤的比例）；\n②激活率（首次使用后完成一个「有价值操作」的比例）；\n③7日留存率（对比不同 Onboarding 方案的 A/B 测试）；\n④功能发现率（高价值功能的使用覆盖率）。"
+  },
+  {
+    "id": 39,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "hard",
+    "q": "如何为一个 AI 产品设计伦理审查机制？在功能上线前应该评估哪些伦理风险？",
+    "follow": "如果发现上线后的 AI 功能存在隐性偏见（对某些用户群体更不准确），如何处理？",
+    "keywords": [
+      "伦理审查",
+      "偏见",
+      "公平性",
+      "风险评估",
+      "多样性",
+      "透明度"
+    ],
+    "fkw": [
+      "偏见检测",
+      "数据多样性",
+      "公平指标",
+      "修复方案",
+      "公示"
+    ],
+    "hint": "AI 伦理风险有哪些类别？（训练数据偏见、输出歧视、隐私侵犯、环境影响...）在上线前如何系统性检查？",
+    "answer": "伦理审查框架（上线前）：\n①公平性测试：对不同人群（性别/年龄/地域/语言）测试模型输出，检查准确率差异；\n②偏见检测：使用标准化偏见测试集（如 WinoBias、BBQ）评估刻板印象；\n③隐私合规：训练数据是否合规，输出是否可能泄露用户隐私；\n④安全测试：Red Team 测试，确保无明显安全漏洞；\n⑤影响评估：功能上线对哪些群体可能产生负面影响。\n\n上线后发现偏见：\n①公开承认并说明情况（信任基础）；\n②立即降级高偏见场景的 AI 能力，用规则兜底；\n③数据层面：补充欠代表群体的训练数据；\n④建立持续监控：用公平性指标定期评估不同群体的体验差异；\n⑤改进后重新发布，附带透明度报告。"
+  },
+  {
+    "id": 40,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "medium",
+    "q": "如何设计 AI 产品的「反馈收集」机制？如何将用户反馈高效转化为产品改进？",
+    "follow": "如何防止用户「虚假反馈」（恶意刷赞/刷踩）影响数据质量？",
+    "keywords": [
+      "反馈闭环",
+      "隐性反馈",
+      "显性反馈",
+      "数据清洗",
+      "行为数据",
+      "迭代"
+    ],
+    "fkw": [
+      "反馈真实性",
+      "异常检测",
+      "权重",
+      "行为验证",
+      "数据质量"
+    ],
+    "hint": "显性反馈（点赞/踩）和隐性反馈（用户的行为）各有什么优劣？如何构建完整的反馈体系？",
+    "answer": "反馈体系设计：\n\n显性反馈：点赞/踩（简单，但参与率低）、评分（信息量更多）、具体问题「哪里不好」（最有价值但填写率低）。\n\n隐性反馈（更真实）：是否重新提问（不满意的信号）、是否继续使用内容（采纳率）、对话是否中途放弃、会话时长。\n\n转化为改进：\n①按问题类型聚类（分类→优先级→分配到产品/技术→迭代→验证）；\n②Case Study：深挖典型失败案例，找到可优化的系统性问题；\n③高频负反馈题库：定期更新测试集，跟踪改进效果。\n\n防虚假反馈：行为一致性检测（点踩后是否继续使用？）、IP/设备异常检测、反馈权重随账户活跃度调整。"
+  },
+  {
+    "id": 41,
+    "type": "产品设计",
+    "module": "Prompt安全",
+    "diff": "easy",
+    "q": "如何为企业 AI 产品设计「AI 使用政策」，明确用户可以做什么、不能做什么？",
+    "follow": "如何有效向用户传达这些政策，而不只是让用户「阅读并同意」一份没人看的协议？",
+    "keywords": [
+      "使用政策",
+      "禁止内容",
+      "正向引导",
+      "用户教育",
+      "透明度",
+      "合规"
+    ],
+    "fkw": [
+      "情境提示",
+      "违规反馈",
+      "游戏化",
+      "渐进教育",
+      "即时提醒"
+    ],
+    "hint": "使用政策的设计目标不只是「法律保护」，更重要的是让用户「真正理解」边界在哪里。如何设计才能有效？",
+    "answer": "AI 使用政策设计：\n①内容层面：明确禁止项（违法内容/欺诈/侵权）、明确允许项（示例引导）、灰色地带处理原则；\n②设计原则：简洁（一页纸原则）、场景化（用具体例子而非抽象条款）、正向引导（说「可以这样用」而非只说「不能」）。\n\n有效传达（非协议墙）：\n①Onboarding 时情境化介绍（结合场景说明边界）；\n②首次触发时即时提示（用户第一次尝试某类操作时给出针对性提醒）；\n③违规时友好解释（「这类内容我暂时无法帮你，但我可以帮你...」）；\n④定期更新通知（变化时主动告知，不只在首次使用说）。"
+  },
+  {
+    "id": 42,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "hard",
+    "q": "如何设计一套 AI 产品的 KPI 体系？既要衡量 AI 特有的表现，又要与业务目标对齐？",
+    "follow": "如果 AI 准确率很高但商业指标（GMV/付费率）没有提升，如何分析这个矛盾？",
+    "keywords": [
+      "KPI体系",
+      "AI指标",
+      "业务指标",
+      "对齐",
+      "结果指标",
+      "过程指标"
+    ],
+    "fkw": [
+      "转化漏斗",
+      "路径分析",
+      "用户价值",
+      "模型指标脱钩",
+      "根因"
+    ],
+    "hint": "AI 指标（准确率）和业务指标（GMV）之间存在什么传导链条？中间哪个环节可能断裂？",
+    "answer": "KPI 体系分层：\n\n①AI 能力层：任务成功率、准确率/召回率、响应时延、幻觉率；\n②产品体验层：满意度（CSAT）、NPS、功能使用率、Onboarding 完成率；\n③业务结果层：MAU、留存率、付费转化率、GMV 贡献、客单价。\n\n准确率高但业务指标不动的分析：\n①路径分析：用户是否真正用到了 AI 功能（功能触达率）→是否采纳了 AI 建议（采纳率）→采纳后是否转化（转化率）；\n②断点定位：准确率高说明模型没问题；如果采纳率低，可能是 AI 给出了正确答案但用户不信任（信任问题）或不知道如何行动（交互设计问题）；\n③用户访谈：定性了解「为什么没用 AI 的建议」。"
+  },
+  {
+    "id": 43,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "medium",
+    "q": "设计一个面向普通用户（非技术背景）的 AI 写作助手，核心交互流程应该是什么样的？",
+    "follow": "如果用户不知道怎么描述需求，你怎么降低输入门槛？",
+    "keywords": [
+      "交互简化",
+      "场景引导",
+      "模板",
+      "渐进式",
+      "用户心智",
+      "降低门槛"
+    ],
+    "fkw": [
+      "示例驱动",
+      "引导式输入",
+      "自动补全",
+      "场景选择",
+      "无障碍"
+    ],
+    "hint": "普通用户和专业用户的核心差异是「不知道怎么提要求」，产品如何帮他们把需求表达出来？",
+    "answer": "核心交互流程：\n选择场景（写什么）→填写关键信息（谁看/什么语气/大概内容）→AI 生成→用户编辑/再生成。\n\n降低输入门槛：\n①场景化模板：「写一封请假邮件」「写一个招聘 JD」，用户选场景而非描述需求；\n②引导式表单：将开放输入变为结构化填写（「收件人是谁？」「主要内容是什么？」）；\n③示例驱动：每个场景提供2-3个示例，用户看示例就知道该怎么输入；\n④智能补全：输入关键词时自动推荐完整描述；\n⑤参考上传：「参考这篇文章的风格」，让用户上传参考样本而非用语言描述风格。"
+  },
+  {
+    "id": 44,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "medium",
+    "q": "如何为 AI 产品设计「失败优雅降级」机制？当 AI 回答质量低时，用户体验该如何保障？",
+    "follow": "降级到人工后，如何设计无缝的上下文传递？",
+    "keywords": [
+      "降级策略",
+      "兜底方案",
+      "置信度",
+      "人工转介",
+      "体验连续性",
+      "失败处理"
+    ],
+    "fkw": [
+      "上下文传递",
+      "会话历史",
+      "无缝切换",
+      "人工接管",
+      "转接体验"
+    ],
+    "hint": "AI 失败是一定会发生的，设计的核心是「失败得体面」而不是「消除失败」。想想失败时用户的情绪和期望是什么？",
+    "answer": "降级机制设计：\n\n触发条件：置信度低（模型自评）、用户多次否定、检测到高风险场景。\n\n降级策略层次：\n①先降级到更保守的回答（承认不确定）；\n②提供相关资源/文档链接（自助降级）；\n③转介人工（最终兜底）。\n\n失败体验设计：\n①坦诚而非敷衍（「这个问题超出我的能力范围，建议...」比「我不知道」更好）；\n②给出下一步行动（不留用户在死胡同）；\n③情绪安抚（承认用户体验不好，表达歉意）。\n\n无缝上下文传递：\n①完整对话历史随会话 ID 打包；\n②人工接手时展示摘要（用户描述+AI已尝试方案+失败原因）；\n③用户不需要重复描述问题。"
+  },
+  {
+    "id": 45,
+    "type": "产品设计",
+    "module": "产品设计",
+    "diff": "hard",
+    "q": "如何为一个 AI 产品设计「可解释性」功能？为什么可解释性对 AI 产品很重要？",
+    "follow": "不同用户对「解释」的需求不同（普通用户 vs 专业用户），如何分层设计？",
+    "keywords": [
+      "可解释性",
+      "来源引用",
+      "推理链",
+      "透明度",
+      "用户信任",
+      "决策依据"
+    ],
+    "fkw": [
+      "分层解释",
+      "用户分群",
+      "专业模式",
+      "新手模式",
+      "渐进展示"
+    ],
+    "hint": "用户想知道 AI 为什么这么回答，但不同用户想知道的「深度」不同。如何设计才能满足不同层次？",
+    "answer": "可解释性重要性：\n①建立信任（用户知道依据才会采纳）；\n②支持核实（用户可以验证来源）；\n③明确边界（解释过程中自然暴露 AI 局限）；\n④满足合规（医疗/金融等领域有解释要求）。\n\n分层设计：\n普通用户：简洁摘要（「我是根据以下3篇文档回答的」）+来源链接；\n中级用户：关键证据高亮+置信度说明；\n专业用户：完整推理链+所有引用文档+不确定性量化。\n\n实现方式：\n①来源引用（RAG 系统天然支持）；\n②Chain-of-Thought 展示（可折叠的「思考过程」）；\n③信息分层展示（默认简洁版，点击展开详细版）。"
+  }
+]
+;
+const OPENERS = [
+  "很高兴认识你，让我们开始今天的面试吧。我会根据你的回答决定是否深入追问。",
+  "你好！准备好了吗？面试共 8 题，答得好我会继续深挖。",
+  "欢迎参加今天的 AI PM 专项面试，我们开始吧。",
+  "好的，我们开始。请尽量展开说，我会根据回答质量来决定是否追问。"
+];
+const FOLLOW_OPENERS = [
+  "很好，你的回答有一定深度，我想进一步追问：",
+  "不错，继续深挖一下：",
+  "你提到了关键点，追问一下：",
+  "这个回答不错，我们来看看细节——"
+];
+const SKIP_PHRASES = [
+  "这道题我们先到这里，来看看参考答案吧。",
+  "好的，对比一下标准答案：",
+  "我们来看看这道题的参考答案——"
+];
+const END_PHRASES = [
+  "面试到此结束，感谢你的参与！",
+  "不错，面试结束，来看看你的成绩报告吧！",
+  "8 题全部完成，来看看你的面试报告！"
+];
+
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function selectQuestions() {
+  const byType = {'技术理解':[], '案例分析':[], '产品设计':[]};
+  QUESTIONS.forEach(q => byType[q.type].push(q));
+  function pick(arr, n) {
+    const s = [...arr]; const r = [];
+    while(r.length < n && s.length) {
+      const i = Math.floor(Math.random()*s.length);
+      r.push(s.splice(i,1)[0]);
+    }
+    return r;
+  }
+  const base = [...pick(byType['技术理解'],2), ...pick(byType['案例分析'],2), ...pick(byType['产品设计'],2)];
+  const used = new Set(base.map(q=>q.id));
+  const rest = QUESTIONS.filter(q=>!used.has(q.id));
+  const extra = pick(rest, 2);
+  const all = [...base, ...extra];
+  for(let i=all.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [all[i],all[j]]=[all[j],all[i]];
+  }
+  return all;
+}
+
+const state = { questions: [], idx: 0, phase: 'q', results: [], allKwHits: {} };
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startInterview() {
+  state.questions = selectQuestions();
+  state.idx = 0; state.phase = 'q'; state.results = []; state.allKwHits = {};
+  document.getElementById('interview-body').innerHTML = '';
+  showScreen('screen-interview');
+  updateProgress();
+  appendMsg(rand(OPENERS));
+  setTimeout(()=>showQuestion(), 500);
+}
+
+function updateProgress() {
+  const pct = Math.round(state.idx / state.questions.length * 100);
+  document.getElementById('q-num').textContent = state.idx + 1;
+  document.getElementById('q-pct').textContent = pct + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+function appendMsg(text) {
+  const body = document.getElementById('interview-body');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.innerHTML = '<div class="msg-avatar">🤖</div><div class="msg-bubble">' + escHtml(text) + '</div>';
+  body.appendChild(row);
+  row.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function appendUserBubble(text) {
+  const body = document.getElementById('interview-body');
+  const row = document.createElement('div');
+  row.className = 'user-row';
+  row.innerHTML = '<div class="user-bubble">' + escHtml(text) + '</div>';
+  body.appendChild(row);
+}
+
+function showQuestion() {
+  const q = state.questions[state.idx];
+  const body = document.getElementById('interview-body');
+  const diffClass = q.diff === 'easy' ? 'tag-easy' : q.diff === 'hard' ? 'tag-hard' : 'tag-medium';
+  const diffText = q.diff === 'easy' ? '简单' : q.diff === 'hard' ? '困难' : '中等';
+  const card = document.createElement('div');
+  card.className = 'q-card';
+  card.innerHTML = '<div class="q-tags"><span class="tag tag-type">' + q.type + '</span><span class="tag tag-module">' + q.module + '</span><span class="tag ' + diffClass + '">' + diffText + '</span></div><div class="q-text">' + escHtml(q.q) + '</div>';
+  body.appendChild(card);
+  card.scrollIntoView({behavior:'smooth', block:'nearest'});
+
+  const hintWrap = document.createElement('div');
+  hintWrap.className = 'hint-wrap';
+  hintWrap.innerHTML = '<div class="hint-toggle" onclick="toggleHint(this)">💡 思路提示</div><div class="hint-box"><div class="hint-inner">' + escHtml(q.hint) + '</div></div>';
+  body.appendChild(hintWrap);
+  showInput('q');
+}
+
+function showInput(phase) {
+  const body = document.getElementById('interview-body');
+  const existing = document.getElementById('input-area');
+  if(existing) existing.remove();
+  const area = document.createElement('div');
+  area.className = 'input-area'; area.id = 'input-area';
+  area.innerHTML = '<textarea class="answer-input" id="answer-ta" placeholder="请输入你的回答..." oninput="updateCharCount(this)"></textarea><div class="submit-row"><button class="submit-btn" id="submit-btn" onclick="submitAnswer(\'' + phase + '\')">📤 提交回答</button><span class="char-count" id="char-count">0 字</span></div>';
+  body.appendChild(area);
+  document.getElementById('answer-ta').focus();
+  area.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function updateCharCount(ta) { document.getElementById('char-count').textContent = ta.value.length + ' 字'; }
+
+function toggleHint(btn) {
+  const box = btn.nextElementSibling;
+  box.classList.toggle('open');
+  btn.textContent = box.classList.contains('open') ? '🙈 收起提示' : '💡 思路提示';
+}
+
+function scoreAnswer(answer, keywords) {
+  const lower = answer.toLowerCase();
+  let hits = 0; const hitList = [], missList = [];
+  keywords.forEach(kw => {
+    if(lower.includes(kw.toLowerCase())) { hits++; hitList.push(kw); }
+    else { missList.push(kw); }
+  });
+  const score = Math.min(10, Math.round(hits / keywords.length * 10));
+  return {score, hitList, missList};
+}
+
+function submitAnswer(phase) {
+  const ta = document.getElementById('answer-ta');
+  const answer = ta.value.trim();
+  if(!answer) return;
+  document.getElementById('submit-btn').disabled = true;
+  appendUserBubble(answer);
+  document.getElementById('input-area').remove();
+  const q = state.questions[state.idx];
+  if(phase === 'q') {
+    const {score, hitList, missList} = scoreAnswer(answer, q.keywords);
+    state.allKwHits[q.id] = { mainScore: score, mainHit: hitList, mainMiss: missList, followScore: null, followHit: [], followMiss: [], userMainAns: answer, userFollowAns: '', asked: score >= 6 };
+    showScoreCard(score, hitList, missList, q.answer, false, score >= 6);
+  } else {
+    const {score, hitList, missList} = scoreAnswer(answer, q.fkw);
+    state.allKwHits[q.id].followScore = score;
+    state.allKwHits[q.id].followHit = hitList;
+    state.allKwHits[q.id].followMiss = missList;
+    state.allKwHits[q.id].userFollowAns = answer;
+    showScoreCard(score, hitList, missList, null, true, false);
+  }
+}
+
+function showScoreCard(score, hitList, missList, refAnswer, isFollow, willFollow) {
+  const body = document.getElementById('interview-body');
+  const cls = score >= 7 ? 'high' : score >= 5 ? 'mid' : 'low';
+  const emoji = score >= 7 ? '🎯' : score >= 5 ? '💪' : '📚';
+  const feedback = isFollow
+    ? (score >= 7 ? '追问回答很扎实！' : score >= 5 ? '追问回答有一定深度。' : '追问部分还需加强。')
+    : (score >= 7 ? '主问回答很棒，覆盖了核心要点！' : score >= 5 ? '主问回答不错，但还有提升空间。' : '主问回答需要加强，来看看参考答案。');
+  const scoreCard = document.createElement('div');
+  scoreCard.className = 'score-card';
+  const hitTagsHtml = hitList.map(k=>'<span class="kw-tag hit">✅ ' + k + '</span>').join('');
+  const missTagsHtml = missList.map(k=>'<span class="kw-tag miss">⚠️ ' + k + '</span>').join('');
+  let refHtml = '';
+  if(refAnswer) {
+    refHtml = '<div onclick="toggleRef(this)" class="ref-toggle">📖 查看标准答案 ▾</div><div class="ref-box"><div class="ref-inner">' + escHtml(refAnswer) + '</div></div>';
+  }
+  scoreCard.innerHTML = '<div class="score-header"><div class="score-circle ' + cls + '"><div class="score-num">' + score + '</div><div class="score-den">/ 10</div></div><div class="score-meta"><h4>' + emoji + ' ' + feedback + '</h4><p>命中 ' + hitList.length + ' / ' + (hitList.length + missList.length) + ' 个关键词</p></div></div>' +
+    (hitList.length ? '<div class="kw-section"><div class="kw-label">✅ 命中关键词</div><div class="kw-tags">' + hitTagsHtml + '</div></div>' : '') +
+    (missList.length ? '<div class="kw-section"><div class="kw-label">⚠️ 漏答关键词</div><div class="kw-tags">' + missTagsHtml + '</div></div>' : '') +
+    refHtml;
+  body.appendChild(scoreCard);
+
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'next-btn';
+  const isLast = state.idx === state.questions.length - 1;
+  if(!isFollow && willFollow) {
+    nextBtn.textContent = '继续追问 →';
+    nextBtn.onclick = () => {
+      nextBtn.remove();
+      appendMsg(rand(FOLLOW_OPENERS));
+      const q = state.questions[state.idx];
+      setTimeout(() => {
+        const body = document.getElementById('interview-body');
+        const fCard = document.createElement('div');
+        fCard.className = 'q-card';
+        fCard.style.borderLeftColor = '#3b82f6';
+        fCard.innerHTML = '<div class="q-tags"><span class="tag tag-module">追问</span></div><div class="q-text">' + escHtml(q.follow) + '</div>';
+        body.appendChild(fCard);
+        fCard.scrollIntoView({behavior:'smooth', block:'nearest'});
+        showInput('follow');
+      }, 300);
+    };
+  } else {
+    if(!isFollow && !willFollow) appendMsg(rand(SKIP_PHRASES));
+    if(isLast) {
+      nextBtn.textContent = '查看报告 📊';
+      nextBtn.onclick = () => buildReport();
+    } else {
+      nextBtn.textContent = '下一题 →';
+      nextBtn.onclick = () => {
+        state.idx++;
+        updateProgress();
+        nextBtn.remove();
+        appendMsg('好的，下一题：');
+        setTimeout(()=>showQuestion(), 400);
+      };
+    }
+  }
+  body.appendChild(nextBtn);
+  scoreCard.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function toggleRef(btn) {
+  const box = btn.nextElementSibling;
+  box.classList.toggle('open');
+  btn.textContent = box.classList.contains('open') ? '📖 收起标准答案 ▴' : '📖 查看标准答案 ▾';
+}
+
+function buildReport() {
+  appendMsg(rand(END_PHRASES));
+  setTimeout(() => {
+    document.getElementById('report-date').textContent = '完成于 ' + new Date().toLocaleString('zh-CN');
+    let totalScore = 0, totalCount = 0;
+    const moduleScores = {}; const missFreq = {};
+    state.questions.forEach(q => {
+      const h = state.allKwHits[q.id]; if(!h) return;
+      const ms = h.mainScore;
+      const fs = h.followScore !== null ? h.followScore : null;
+      const combined = fs !== null ? Math.round((ms + fs)/2) : ms;
+      h.combined = combined;
+      totalScore += combined; totalCount++;
+      const mod = q.module;
+      if(!moduleScores[mod]) moduleScores[mod] = {sum:0, cnt:0};
+      moduleScores[mod].sum += combined; moduleScores[mod].cnt++;
+      const allMiss = [...h.mainMiss, ...h.followMiss];
+      allMiss.forEach(k => { missFreq[k] = (missFreq[k]||0)+1; });
+    });
+    const avg = totalCount ? (totalScore / totalCount).toFixed(1) : 0;
+    const circumference = 2 * Math.PI * 65;
+    const offset = circumference * (1 - avg/10);
+    const ringFg = document.getElementById('ring-fg');
+    ringFg.style.stroke = avg >= 7 ? '#10b981' : avg >= 5 ? '#f59e0b' : '#ef4444';
+    setTimeout(()=>{ ringFg.style.strokeDashoffset = offset; }, 100);
+    const scoreEl = document.getElementById('ring-score');
+    scoreEl.textContent = avg;
+    scoreEl.className = 'ring-score ' + (avg >= 7 ? 'c-high' : avg >= 5 ? 'c-mid' : 'c-low');
+
+    const mg = document.getElementById('module-grid'); mg.innerHTML = '';
+    Object.entries(moduleScores).forEach(([mod, data]) => {
+      const s = (data.sum / data.cnt).toFixed(1);
+      const barColor = s >= 7 ? '#10b981' : s >= 5 ? '#f59e0b' : '#ef4444';
+      const cls = s >= 7 ? 'c-high' : s >= 5 ? 'c-mid' : 'c-low';
+      mg.innerHTML += '<div class="module-card"><div class="mc-name">' + mod + '</div><div class="mc-score ' + cls + '">' + s + '</div><div class="mc-bar-wrap"><div class="mc-bar" style="width:0%;background:' + barColor + '" data-w="' + (s*10) + '%"></div></div></div>';
+    });
+    setTimeout(()=>{ document.querySelectorAll('.mc-bar').forEach(b=>{ b.style.width = b.dataset.w; }); }, 100);
+
+    const missTop5 = Object.entries(missFreq).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const mkList = document.getElementById('miss-kw-list');
+    mkList.innerHTML = missTop5.length === 0
+      ? '<span style="color:var(--success);font-size:14px">🎉 太棒了！没有高频漏答词</span>'
+      : missTop5.map(([k,c]) => '<div class="miss-kw-item">' + k + '<span class="miss-kw-count">×' + c + '</span></div>').join('');
+
+    const dl = document.getElementById('detail-list'); dl.innerHTML = '';
+    state.questions.forEach((q) => {
+      const h = state.allKwHits[q.id]; if(!h) return;
+      const combined = h.combined;
+      const cls = combined >= 7 ? 'c-high' : combined >= 5 ? 'c-mid' : 'c-low';
+      const allMiss = [...h.mainMiss, ...h.followMiss];
+      const missTagsHtml = allMiss.length
+        ? allMiss.map(k=>'<span class="detail-miss-tag">⚠️ ' + k + '</span>').join('')
+        : '<span style="color:var(--success);font-size:12px">✅ 无漏答</span>';
+      const followHtml = h.asked
+        ? '<div class="dlabel">追问得分</div><div style="font-size:13px;color:var(--muted)">' + (h.followScore !== null ? h.followScore + ' / 10' : '未作答') + '</div>' +
+          (h.userFollowAns ? '<div class="dlabel" style="margin-top:8px">你的追问回答</div><div class="detail-user-ans">' + escHtml(h.userFollowAns) + '</div>' : '')
+        : '';
+      dl.innerHTML += '<div class="detail-card"><div class="detail-header" onclick="toggleDetail(this)"><div class="detail-q-info"><span class="tag tag-type" style="flex-shrink:0">' + q.type + '</span><span class="detail-q-text">' + escHtml(q.q) + '</span></div><span class="detail-score ' + cls + '">' + combined + '</span><span class="detail-chevron">▼</span></div><div class="detail-body"><div class="detail-inner"><div class="dlabel">你的回答</div><div class="detail-user-ans">' + escHtml(h.userMainAns) + '</div><div class="dlabel" style="margin-top:12px">主问得分</div><div style="font-size:13px;color:var(--muted)">' + h.mainScore + ' / 10</div>' + followHtml + '<div class="dlabel" style="margin-top:12px">漏答关键词</div><div class="detail-miss-tags">' + missTagsHtml + '</div><div class="dlabel" style="margin-top:12px">标准答案</div><div class="detail-answer">' + escHtml(q.answer) + '</div></div></div></div>';
+    });
+    showScreen('screen-report');
+  }, 600);
+}
+
+function toggleDetail(header) {
+  const body = header.nextElementSibling;
+  const chev = header.querySelector('.detail-chevron');
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
